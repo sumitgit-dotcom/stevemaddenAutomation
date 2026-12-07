@@ -18,6 +18,7 @@ import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.Assert;
@@ -61,21 +62,21 @@ public class HomePageSteps {
         switch (browser) {
             case "firefox":
                 FirefoxOptions ff = new FirefoxOptions();
-                if (headless) ff.addArguments("-headless");
+                if (headless) ff.addArguments("-headless", "-width=1920", "-height=1080");
                 driver = new FirefoxDriver(ff);
                 break;
             case "chrome":
                 ChromeOptions ch = new ChromeOptions();
-                ch.addArguments("--remote-allow-origins=*");
+                ch.addArguments("--remote-allow-origins=*", "--window-size=1920,1080");
                 if (headless) ch.addArguments("--headless=new");
                 driver = new ChromeDriver(ch);
                 break;
             default:
                 throw new IllegalArgumentException("Unsupported browser: " + browser);
         }
-        driver.manage().window().maximize();
+        if (!headless) driver.manage().window().maximize();
         wait = new WebDriverWait(driver, Duration.ofSeconds(20));
-        System.out.println("Running on browser    : " + browser);
+        System.out.println("Running on browser    : " + browser + (headless ? " (headless)" : ""));
     }
 
     @After
@@ -85,11 +86,21 @@ public class HomePageSteps {
 
     private void safeClick(By by) {
         WebElement el = wait.until(ExpectedConditions.presenceOfElementLocated(by));
+        JavascriptExecutor js = (JavascriptExecutor) driver;
+        js.executeScript("arguments[0].scrollIntoView({block:'center'});", el);
+
         try {
             wait.until(ExpectedConditions.elementToBeClickable(by)).click();
-        } catch (Exception e) {
-            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
-        }
+            return;
+        } catch (Exception ignored) { }
+
+        try {
+            new Actions(driver).moveToElement(el).click().perform();
+            return;
+        } catch (Exception ignored) { }
+
+        js.executeScript(
+            "arguments[0].dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));", el);
     }
 
     // ---------- Common ----------
