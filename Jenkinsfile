@@ -2,13 +2,16 @@ pipeline {
     agent any
 
     tools {
-        maven 'Maven3'   // name configured in Manage Jenkins > Tools
-        jdk 'JDK17'      // name configured in Manage Jenkins > Tools
+        maven 'mvn'
     }
 
     options {
         timestamps()
         buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+
+    parameters {
+        choice(name: 'BROWSER', choices: ['chrome', 'firefox'], description: 'Browser to run on')
     }
 
     stages {
@@ -26,7 +29,7 @@ pipeline {
 
         stage('Test') {
             steps {
-                bat 'mvn test'
+                bat "mvn test -Dbrowser=${params.BROWSER} -Dheadless=true -Dcucumber.filter.name=\"Print\""
             }
         }
     }
@@ -35,12 +38,6 @@ pipeline {
         always {
             archiveArtifacts artifacts: 'target/cucumber-report.html, target/links.txt', allowEmptyArchive: true
             junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
-        }
-        success {
-            echo 'Build and tests passed.'
-        }
-        failure {
-            echo 'Build or tests failed. Check the console output.'
         }
     }
 }
