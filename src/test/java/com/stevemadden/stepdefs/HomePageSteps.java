@@ -68,6 +68,10 @@ public class HomePageSteps {
 
     private WebDriver driver;
     private WebDriverWait wait;
+    
+    private static WebDriver shared;
+
+    public static WebDriver getDriver() { return shared; }
 
     private final Set<String> links = new LinkedHashSet<>();
     private String enteredValue = "";
@@ -101,12 +105,14 @@ public class HomePageSteps {
         }
         if (!headless) driver.manage().window().maximize();
         wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+        shared = driver;
         System.out.println("Running on browser    : " + browser + (headless ? " (headless)" : ""));
     }
 
     @After
     public void tearDown() {
         if (driver != null) driver.quit();
+        shared = null;
     }
 
     // ---------- Helpers ----------
