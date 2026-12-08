@@ -11,6 +11,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
@@ -280,21 +282,26 @@ public class HomePageSteps {
 
     @Then("I print the total number of items")
     public void printTotalItems() {
-        wait.until(d -> {
-            for (WebElement e : d.findElements(ITEM_COUNT)) {
-                if (e.isDisplayed() && e.getText().matches(".*\\d+.*")) return true;
-            }
-            return false;
-        });
-
-        for (WebElement e : driver.findElements(ITEM_COUNT)) {
-            String t = e.getText().trim();
-            if (e.isDisplayed() && t.matches(".*\\d+.*")) {
-                itemCountText = t;
-                totalItems = Integer.parseInt(t.replaceAll("\\D", ""));
-                break;
-            }
+        Pattern p = Pattern.compile("(\\d[\\d,]*)\\s+items?", Pattern.CASE_INSENSITIVE);
+        JavascriptExecutor js = (JavascriptExecutor) driver;
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(30)).until(d -> {
+                Object o = js.executeScript("return document.body ? document.body.innerText : '';");
+                return o != null && p.matcher(o.toString()).find();
+            });
+        } catch (Exception e) {
+            Object o = js.executeScript("return document.body ? document.body.innerText : '';");
+            String t = o == null ? "" : o.toString().replaceAll("\\s+", " ");
+            System.out.println("URL        : " + driver.getCurrentUrl());
+            System.out.println("Page text  : " + t.substring(0, Math.min(400, t.length())));
+            throw e;
         }
+
+        Object o = js.executeScript("return document.body.innerText;");
+        Matcher m = p.matcher(o.toString());
+        m.find();
+        itemCountText = m.group(0);
+        totalItems = Integer.parseInt(m.group(1).replace(",", ""));
 
         System.out.println("Page URL        : " + driver.getCurrentUrl());
         System.out.println("Item count text : " + itemCountText);

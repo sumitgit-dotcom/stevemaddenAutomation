@@ -293,12 +293,14 @@ Feature: Steve Madden India regression suite
     When I click the footer link "<link>"
     Then the page should load with content
 
-    Examples:
-      | link     |
-      | Shipping |
-      | Returns  |
-      | Contact  |
-      | Privacy  |
+        Examples:
+      | link             |
+      | Return Policy    |
+      | Shipping Policy  |
+      | Contact Us       |
+      | Privacy Policy   |
+      | FAQ              |
+      | Store Locator    |
 
   @footer
   Scenario: RG39 - Newsletter rejects a bad email
