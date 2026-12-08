@@ -242,6 +242,17 @@ public class SmokeSteps {
         for (int i = 1; i < first.size(); i++) {
             Assert.assertTrue(first.get(i) >= first.get(i - 1), "Prices not ascending: " + first);
         }
+        
+    }
+    @Then("the listed prices should be in descending order")
+    public void pricesDescending() {
+        List<Integer> all = prices();
+        List<Integer> first = all.subList(0, Math.min(12, all.size()));
+        System.out.println("First prices : " + first);
+        Assert.assertTrue(first.size() >= 3, "Fewer than 3 prices found: " + first);
+        for (int i = 1; i < first.size(); i++) {
+            Assert.assertTrue(first.get(i) <= first.get(i - 1), "Prices not descending: " + first);
+        }
     }
 
     @When("I load more products")

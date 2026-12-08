@@ -110,8 +110,19 @@ public class HomePageSteps {
     }
 
     @After
-    public void tearDown() {
-        if (driver != null) driver.quit();
+    public void tearDown(io.cucumber.java.Scenario scenario) {
+        if (driver != null) {
+            if (scenario.isFailed()) {
+                try {
+                    byte[] png = ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES);
+                    scenario.attach(png, "image/png", scenario.getName());
+                    saveScreenshot("FAIL_" + scenario.getName().replaceAll("[^A-Za-z0-9._-]", "_") + ".png");
+                } catch (Exception e) {
+                    System.out.println("Could not capture failure screenshot: " + e.getMessage());
+                }
+            }
+            driver.quit();
+        }
         shared = null;
     }
 
