@@ -1,9 +1,11 @@
 package com.stevemadden.stepdefs;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -12,6 +14,9 @@ import java.util.Set;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.Keys;
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -33,21 +38,33 @@ public class HomePageSteps {
 
     private static final String URL = "https://stevemadden.in/";
 
+    // New & Now
     private static final By NEW_AND_NOW = By.xpath("//span[@title='NEW & NOW']");
     private static final By LISTING_ICON = By.xpath(
         "//div[@class='fdk-theme-outlet']//div[2]//div[2]//div[1]//div[1]//div[1]//ul[1]//li[2]//div[1]//div[1]//*[name()='svg']");
     private static final By ITEM_COUNT = By.xpath("//span[contains(@class,'LAL6J')]");
+
+    // Login
     private static final By OTP_ELEMENT = By.xpath(
         "//input[@autocomplete='one-time-code']"
       + " | //input[contains(translate(@placeholder,'otp','OTP'),'OTP')]"
       + " | //input[contains(translate(@aria-label,'otp','OTP'),'OTP')]"
       + " | //button[normalize-space()='VERIFY' or normalize-space()='Verify']");
 
+    // Search and sort
     private static final By SEARCH_BOX = By.xpath("//input[@placeholder='Search...']");
     private static final By SEARCH_SUBMIT_ICON = By.xpath("//div[@class='Hwz9X ClJb8']//span[@class='dU7iO nk3_Y']//*[name()='svg']");
     private static final By RESULTS_ICON = By.xpath(
         "//div[contains(@class,'fdk-theme-outlet')]//div[2]//div[2]//div[1]//div[1]//div[1]//ul[1]//li[1]//div[1]//div[1]//*[name()='svg']");
     private static final By SORT_DROPDOWN = By.xpath("//div[@class='sort__selectedSortWrapper___lyRDq']//*[name()='svg']");
+
+    // Add to cart
+    private static final By WOMEN_MENU = By.xpath("//span[@title='WOMEN']");
+    private static final By PINCODE_INPUT = By.xpath("//input[@placeholder='Check delivery time']");
+    private static final By PINCODE_ICON = By.xpath(
+        "//span[@class='mIAaf']//*[name()='svg']//*[name()='path' and contains(@fill,'currentCol')]");
+    private static final By ADD_TO_CART_BY_TEXT = By.xpath(
+        "//button[contains(translate(normalize-space(.),'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ'),'ADD TO CART')]");
 
     private WebDriver driver;
     private WebDriverWait wait;
@@ -59,6 +76,8 @@ public class HomePageSteps {
     private String otpScreenText = "";
     private String itemCountText = "";
     private int totalItems = -1;
+
+    // ---------- Setup / teardown ----------
 
     @Before
     public void setUp() {
@@ -90,6 +109,17 @@ public class HomePageSteps {
         if (driver != null) driver.quit();
     }
 
+    // ---------- Helpers ----------
+
+    private void pause(long ms) {
+        try { Thread.sleep(ms); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+    }
+
+    private void waitForPageLoad() {
+        wait.until(d -> ((JavascriptExecutor) d)
+                .executeScript("return document.readyState").equals("complete"));
+    }
+
     private void safeClick(By by) {
         WebElement el = wait.until(ExpectedConditions.presenceOfElementLocated(by));
         JavascriptExecutor js = (JavascriptExecutor) driver;
@@ -109,15 +139,25 @@ public class HomePageSteps {
             "arguments[0].dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));", el);
     }
 
+    private void saveScreenshot(String fileName) {
+        try {
+            File shot = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
+            Files.createDirectories(Paths.get("target"));
+            Files.copy(shot.toPath(), Paths.get("target", fileName), StandardCopyOption.REPLACE_EXISTING);
+            System.out.println("Screenshot saved      : target/" + fileName);
+        } catch (Exception e) {
+            System.out.println("Could not save screenshot: " + e.getMessage());
+        }
+    }
+
     // ---------- Common ----------
 
     @Given("I open the Steve Madden home page")
     public void openHome() {
         driver.get(URL);
-        wait.until(d -> ((JavascriptExecutor) d)
-                .executeScript("return document.readyState").equals("complete"));
+        waitForPageLoad();
         wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("a[href]")));
-        try { Thread.sleep(2000); } catch (InterruptedException ignored) {}
+        pause(2000);
     }
 
     // ---------- TC01: all links ----------
@@ -146,10 +186,11 @@ public class HomePageSteps {
         Assert.assertFalse(links.isEmpty(), "No links were found on the page");
         System.out.println("Total clickable links: " + links.size());
         links.forEach(System.out::println);
+        Files.createDirectories(Paths.get("target"));
         Files.write(Paths.get("target", "links.txt"), links, StandardCharsets.UTF_8);
     }
 
-    // ---------- TC02: mobile login ----------
+    // ---------- TC02: mobile login (sends OTP - run deliberately) ----------
 
     @When("I click the first link in the header")
     public void clickHeaderLink() {
@@ -211,8 +252,7 @@ public class HomePageSteps {
     @When("I click NEW and NOW in the header")
     public void clickNewAndNow() {
         safeClick(NEW_AND_NOW);
-        wait.until(d -> ((JavascriptExecutor) d)
-                .executeScript("return document.readyState").equals("complete"));
+        waitForPageLoad();
     }
 
     @When("I click the icon on the listing page")
@@ -258,8 +298,7 @@ public class HomePageSteps {
     @When("I click the search submit icon")
     public void clickSearchSubmit() {
         safeClick(SEARCH_SUBMIT_ICON);
-        wait.until(d -> ((JavascriptExecutor) d)
-                .executeScript("return document.readyState").equals("complete"));
+        waitForPageLoad();
     }
 
     @When("I click the first icon on the results page")
@@ -274,7 +313,7 @@ public class HomePageSteps {
         By opt = By.xpath("//span[normalize-space()='" + option + "']");
         wait.until(ExpectedConditions.visibilityOfElementLocated(opt));
         safeClick(opt);
-        try { Thread.sleep(3000); } catch (InterruptedException ignored) {}
+        pause(3000);
     }
 
     @When("I open the product {string}")
@@ -286,15 +325,111 @@ public class HomePageSteps {
         if (driver.getWindowHandles().size() > tabsBefore) {
             for (String h : driver.getWindowHandles()) driver.switchTo().window(h);
         }
+        waitForPageLoad();
     }
 
     @Then("I print the product page details")
     public void printProductDetails() {
-        wait.until(d -> ((JavascriptExecutor) d)
-                .executeScript("return document.readyState").equals("complete"));
+        waitForPageLoad();
         System.out.println("Product page URL   : " + driver.getCurrentUrl());
         System.out.println("Product page title : " + driver.getTitle());
         Assert.assertTrue(driver.getCurrentUrl().contains("/product/"),
                 "Did not land on a product page: " + driver.getCurrentUrl());
+    }
+
+    // ---------- TC05: add to cart ----------
+
+    @When("I click WOMEN in the header")
+    public void clickWomen() {
+        safeClick(WOMEN_MENU);
+        waitForPageLoad();
+    }
+
+    @When("I select size {string}")
+    public void selectSize(String size) {
+        By sizeBtn = By.xpath("//button[normalize-space()='" + size + "']");
+        safeClick(sizeBtn);
+        pause(1000);
+    }
+
+    @When("I enter pincode {string} in the delivery check")
+    public void enterPincode(String pin) {
+        WebElement input = wait.until(ExpectedConditions.elementToBeClickable(PINCODE_INPUT));
+        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", input);
+        input.click();
+        input.sendKeys(Keys.chord(Keys.CONTROL, "a"), Keys.DELETE);
+        input.sendKeys(pin);
+        System.out.println("Pincode entered       : " + input.getAttribute("value"));
+    }
+
+    @When("I click the delivery check icon")
+    public void clickDeliveryIcon() {
+        WebElement input = wait.until(ExpectedConditions.presenceOfElementLocated(PINCODE_INPUT));
+        JavascriptExecutor js = (JavascriptExecutor) driver;
+
+        Object html = js.executeScript(
+            "var p = arguments[0].parentElement && arguments[0].parentElement.parentElement;"
+          + "return p ? p.outerHTML : arguments[0].outerHTML;", input);
+        String h = String.valueOf(html);
+        System.out.println("Pincode area HTML     : " + h.substring(0, Math.min(1500, h.length())));
+
+        By[] candidates = {
+            By.xpath("//span[@class='mIAaf']//*[name()='svg']"),
+            By.xpath("//input[@placeholder='Check delivery time']/following::*[name()='svg'][1]"),
+            By.xpath("//input[@placeholder='Check delivery time']/parent::*//*[name()='svg']")
+        };
+
+        boolean clicked = false;
+        for (By c : candidates) {
+            List<WebElement> found = driver.findElements(c);
+            System.out.println("Icon candidates       : " + found.size() + " for " + c);
+            if (found.isEmpty()) continue;
+            WebElement icon = found.get(0);
+            js.executeScript("arguments[0].scrollIntoView({block:'center'});", icon);
+            try {
+                new Actions(driver).moveToElement(icon).click().perform();
+            } catch (Exception e) {
+                js.executeScript("arguments[0].dispatchEvent(new MouseEvent('click',"
+                        + "{bubbles:true,cancelable:true,view:window}));", icon);
+            }
+            clicked = true;
+            break;
+        }
+
+        if (!clicked) {
+            System.out.println("No icon found, pressing Enter in the pincode box");
+            input.sendKeys(Keys.ENTER);
+        }
+        pause(2000);
+        saveScreenshot("after-pincode-check.png");
+    }
+
+    @When("I click add to cart")
+    public void clickAddToCart() {
+        wait.until(ExpectedConditions.presenceOfElementLocated(ADD_TO_CART_BY_TEXT));
+
+        List<WebElement> matches = driver.findElements(ADD_TO_CART_BY_TEXT);
+        System.out.println("ADD TO CART matches   : " + matches.size());
+
+        WebElement target = null;
+        for (WebElement b : matches) {
+            System.out.println("  displayed=" + b.isDisplayed() + " enabled=" + b.isEnabled()
+                    + " text='" + b.getText().trim() + "'");
+            if (target == null && b.isDisplayed() && b.isEnabled()) target = b;
+        }
+        Assert.assertNotNull(target, "No visible, enabled ADD TO CART button found");
+
+        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", target);
+        wait.until(ExpectedConditions.elementToBeClickable(target)).click();
+        pause(3000);
+        saveScreenshot("after-add-to-cart.png");
+    }
+
+    @Then("I print the cart result")
+    public void printCartResult() {
+        String body = driver.findElement(By.tagName("body")).getText().replaceAll("\\s+", " ");
+        System.out.println("Page URL              : " + driver.getCurrentUrl());
+        System.out.println("Page title            : " + driver.getTitle());
+        System.out.println("Page text (first 300) : " + body.substring(0, Math.min(300, body.length())));
     }
 }
