@@ -1,11 +1,10 @@
 pipeline {
     agent any
 
-    tools {
-        // Use the exact names from Manage Jenkins > Tools
-        maven 'Maven'
-        jdk 'JDK21'
+   tools {
+        maven 'mvn'
     }
+
 
     options {
         timestamps()
