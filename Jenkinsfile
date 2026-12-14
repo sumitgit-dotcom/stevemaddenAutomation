@@ -1,24 +1,16 @@
 pipeline {
     agent any
 
-   tools {
-        maven 'mvn'
-    }
-
-
     options {
         timestamps()
         timeout(time: 120, unit: 'MINUTES')
     }
 
     parameters {
-        choice(name: 'BROWSER', choices: ['chrome', 'firefox'], description: 'Browser to run on')
-        choice(name: 'SUITE', choices: ['smoke', 'regression', 'navigation', 'ui'], description: 'Which suite to run')
+        choice(name: 'BROWSER', choices: ['chrome', 'firefox', 'edge'], description: 'Browser to run on')
+        choice(name: 'SUITE', choices: ['product-api', 'smoke', 'regression', 'navigation', 'ui', 'api'], description: 'Which suite to run')
         booleanParam(name: 'DRY_RUN', defaultValue: false, description: 'Only check that every step is defined, with no browser')
     }
-
-    // Uncomment and set a date to schedule, then remove it after the run
-    // triggers { cron('TZ=Asia/Kolkata\n30 18 11 12 *') }
 
     stages {
         stage('Checkout') {
@@ -37,15 +29,28 @@ pipeline {
             steps {
                 script {
                     def tagMap = [
-                        'smoke'     : '@smoke and not @otp',
-                        'regression': '(@smoke or @regression) and not @otp and not @needslogin',
-                        'navigation': '@regression and @nav',
-                        'ui'        : '@ui'
+                        'smoke'      : '@smoke and not @otp',
+                        'regression' : '(@smoke or @regression) and not @otp and not @needslogin',
+                        'navigation' : '@regression and @nav',
+                        'ui'         : '@ui',
+                        'product-api': '@product',
+                        'api'        : '@api'
                     ]
                     def tags = tagMap[params.SUITE]
                     def dry = params.DRY_RUN ? '-Dcucumber.execution.dry-run=true' : ''
                     echo "Suite: ${params.SUITE} | Browser: ${params.BROWSER} | Dry run: ${params.DRY_RUN} | Tags: ${tags}"
-                    bat "mvn test -Dbrowser=${params.BROWSER} -Dheadless=true ${dry} -Dcucumber.filter.tags=\"${tags}\""
+
+                    if (params.SUITE == 'api') {
+                        bat 'mvn test -Dsuite.file=testng-api.xml'
+                    } else if (params.SUITE == 'product-api') {
+                        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                            bat "mvn test -Dsuite.file=testng.xml -Dbrowser=${params.BROWSER} -Dheadless=true ${dry} -Dcucumber.filter.tags=\"${tags}\""
+                        }
+                        bat 'xcopy /E /I /Y target\\surefire-reports target\\reports-product'
+                        bat 'mvn test -Dsuite.file=testng-api.xml'
+                    } else {
+                        bat "mvn test -Dsuite.file=testng.xml -Dbrowser=${params.BROWSER} -Dheadless=true ${dry} -Dcucumber.filter.tags=\"${tags}\""
+                    }
                 }
             }
         }
@@ -53,8 +58,8 @@ pipeline {
 
     post {
         always {
-            archiveArtifacts artifacts: 'target/**/*.png, target/links.txt, target/surefire-reports/**', allowEmptyArchive: true
-            junit testResults: 'target/surefire-reports/*.xml', allowEmptyResults: true
+            archiveArtifacts artifacts: 'target/**/*.png, target/links.txt, target/flaky-report.txt, target/surefire-reports/**, target/reports-product/**', allowEmptyArchive: true
+            junit testResults: 'target/surefire-reports/*.xml, target/reports-product/*.xml', allowEmptyResults: true
         }
     }
 }
