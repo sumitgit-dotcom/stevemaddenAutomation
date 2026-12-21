@@ -22,13 +22,12 @@
       <artifactId>selenium-java</artifactId>
       <version>4.27.0</version>
     </dependency>
-    
     <dependency>
-  <groupId>io.rest-assured</groupId>
-  <artifactId>rest-assured</artifactId>
-  <version>5.5.6</version>
-  <scope>test</scope>
-</dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>rest-assured</artifactId>
+      <version>5.5.6</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.testng</groupId>
       <artifactId>testng</artifactId>
@@ -51,17 +50,15 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
-        
         <version>3.13.0</version>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-        
         <version>3.2.5</version>
         <configuration>
           <suiteXmlFiles>
-            <suiteXmlFile>testng.xml</suiteXmlFile>
+            <suiteXmlFile>${suite.file}</suiteXmlFile>
           </suiteXmlFiles>
         </configuration>
       </plugin>
