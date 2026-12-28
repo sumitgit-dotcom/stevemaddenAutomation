@@ -13,6 +13,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.edge.EdgeOptions;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
@@ -82,12 +84,14 @@ public class HomePageSteps {
     private String otpScreenText = "";
     private String itemCountText = "";
     private int totalItems = -1;
+    
+    
 
     // ---------- Setup / teardown ----------
 
     @Before
     public void setUp() {
-        String browser = System.getProperty("browser", "chrome").toLowerCase();
+        String browser = System.getProperty("browser", "chrome").trim().toLowerCase();
         boolean headless = Boolean.parseBoolean(System.getProperty("headless", "false"));
 
         switch (browser) {
@@ -102,8 +106,15 @@ public class HomePageSteps {
                 if (headless) ch.addArguments("--headless=new");
                 driver = new ChromeDriver(ch);
                 break;
+            case "edge":
+                EdgeOptions ed = new EdgeOptions();
+                ed.addArguments("--remote-allow-origins=*", "--window-size=1920,1080");
+                if (headless) ed.addArguments("--headless=new");
+                driver = new EdgeDriver(ed);
+                break;
             default:
-                throw new IllegalArgumentException("Unsupported browser: " + browser);
+                throw new IllegalArgumentException("Unsupported browser: " + browser
+                        + " (use chrome, firefox or edge)");
         }
         if (!headless) driver.manage().window().maximize();
         wait = new WebDriverWait(driver, Duration.ofSeconds(20));
